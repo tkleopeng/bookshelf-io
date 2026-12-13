@@ -386,33 +386,29 @@ const stars = (n, size = 15) => `<span class="stars" role="img" aria-label="${n 
 let bookLayer = null;
 function bookModalHTML(b) {
   const p = pct(b);
-  const meta = [];
-  meta.push(`<span class="chip shelf-${b.shelf}">${esc(shelfLabel(b.shelf))}</span>`);
-  if (b.genre) meta.push(`<span class="chip plain">${esc(b.genre)}</span>`);
   const dates = [b.start ? `Started ${fmtDate(b.start)}` : '', b.end ? `Finished ${fmtDate(b.end)}` : ''].filter(Boolean).join(' · ');
+  const showProg = b.shelf === 'reading';
   return `<header class="m-head"><div class="m-title"><h2>${esc(b.title)}</h2><p>${esc(b.author)}</p></div>
     <button type="button" class="ibtn bm${(b.bookmarks || []).some(m => m.page === (b.current || 1)) ? ' on' : ''}" data-act="bm-add" data-id="${b.id}" aria-label="Bookmark page ${b.current || 1}" title="Bookmark page ${b.current || 1}">${icon('bookmark', 16)}</button>
     <button type="button" class="ibtn modal-x" data-act="close" aria-label="Close">${icon('close', 16)}</button></header>
   <div class="m-body book-body">
     <div class="bk-cover">${coverHTML(b)}</div>
     <div class="bk-info">
-      <div class="chips">${meta.join('')}</div>
-      <div class="bk-rating">${stars(b.rating || 0)}<span class="muted">${b.rating ? b.rating + '.0' : 'Not rated'}</span></div>
+      <div class="chips">
+        <div class="menu-wrap shelf-wrap"><button type="button" class="chip shelf-pill shelf-${b.shelf}" data-act="move-menu" aria-haspopup="menu" aria-expanded="false" aria-label="Shelf: ${esc(shelfLabel(b.shelf))}. Tap to change shelf" title="Change shelf">${esc(shelfLabel(b.shelf))}${icon('chevd', 11)}</button>
+          <div class="menu menu-down" role="menu" hidden>${SHELVES.map(sh => `<button type="button" role="menuitemradio" aria-checked="${b.shelf === sh.id}" class="${b.shelf === sh.id ? 'on' : ''}" data-act="move" data-id="${b.id}" data-shelf="${sh.id}">${sh.label}${b.shelf === sh.id ? icon('check', 13) : ''}</button>`).join('')}</div></div>
+        ${b.genre ? `<span class="chip plain">${esc(b.genre)}</span>` : ''}
+      </div>
+      ${b.rating ? `<div class="bk-rating">${stars(b.rating)}<span class="muted">${b.rating}.0</span></div>` : ''}
       ${dates ? `<p class="bk-dates">${esc(dates)}</p>` : ''}
       ${b.review ? `<div class="bk-sec"><h3>Review</h3><p>${esc(b.review).replace(/\n/g, '<br>')}</p></div>` : ''}
       ${b.quote ? `<blockquote class="bk-quote">&ldquo;${esc(b.quote)}&rdquo;</blockquote>` : ''}
-      ${!b.review && !b.quote ? '<p class="muted">No review or quote yet. Tap Edit to add some.</p>' : ''}
-      <div class="bk-actions">
-        <button type="button" class="btn light xs" data-act="edit" data-id="${b.id}">${icon('edit', 13)}Edit</button>
-        <div class="menu-wrap"><button type="button" class="btn light xs" data-act="move-menu" aria-haspopup="menu" aria-expanded="false">Move to ${icon('chevd', 12)}</button>
-          <div class="menu" role="menu" hidden>${SHELVES.map(s => `<button type="button" role="menuitemradio" aria-checked="${b.shelf === s.id}" class="${b.shelf === s.id ? 'on' : ''}" data-act="move" data-id="${b.id}" data-shelf="${s.id}">${s.label}${b.shelf === s.id ? icon('check', 13) : ''}</button>`).join('')}</div></div>
-        ${isRead(b) && (!b.total || (b.current || 0) >= b.total) && b.end ? '' : `<button type="button" class="btn light xs" data-act="finish" data-id="${b.id}">${icon('check', 13)}Mark as finished</button>`}
-        <button type="button" class="btn light xs danger" data-act="delete" data-id="${b.id}">${icon('trash', 13)}Delete</button>
-      </div>
+      ${showProg ? `<div class="bk-prog"><div class="prog" role="progressbar" aria-label="Reading progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p}"><div class="bar"><i style="width:${p}%"></i></div><span class="prog-t"><b>${fmtN(b.current || 0)}</b> / ${b.total ? fmtN(b.total) : '?'} pages</span></div>
+        <div class="pg-btns"><button type="button" class="ibtn pg-btn" data-act="pg" data-d="-1" data-id="${b.id}" ${(b.current || 0) <= 0 ? 'disabled' : ''} aria-label="Previous page" title="Previous page">${icon('left', 15)}</button><button type="button" class="ibtn pg-btn" data-act="pg" data-d="1" data-id="${b.id}" ${b.total && b.current >= b.total ? 'disabled' : ''} aria-label="Next page" title="Next page">${icon('right', 15)}</button></div></div>` : ''}
     </div>
   </div>
-  <footer class="m-foot"><div class="prog" role="progressbar" aria-label="Reading progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p}"><div class="bar"><i style="width:${p}%"></i></div><span class="prog-t"><b>${fmtN(b.current || 0)}</b> / ${b.total ? fmtN(b.total) : '?'} pages</span></div>
-    <div class="foot-btns"><button type="button" class="btn white xs" data-act="pg" data-d="-1" data-id="${b.id}" ${(b.current || 0) <= 0 ? 'disabled' : ''}>${icon('left', 12)}Prev page</button><button type="button" class="btn dark xs" data-act="pg" data-d="1" data-id="${b.id}" ${b.total && b.current >= b.total ? 'disabled' : ''}>Next page${icon('right', 12)}</button>
+  <footer class="m-foot book-foot"><div class="foot-btns">
+    <button type="button" class="btn light xs" data-act="edit" data-id="${b.id}">${icon('edit', 13)}Edit</button>
     ${b.hasPdf ? `<button type="button" class="btn accent xs" data-act="read" data-id="${b.id}">${icon('book', 13)}Read book</button>` : ''}</div></footer>`;
 }
 function openBook(id) {
@@ -441,17 +437,21 @@ function openForm(id) {
   formFiles = { cover: undefined, pdf: undefined, removeCover: false, removePdf: false };
   const v = b || { title: '', author: '', genre: '', shelf: 'reading', start: '', end: '', current: '', total: '', rating: 0, review: '', quote: '' };
   const genres = ['Fiction', 'Fantasy', 'Science fiction', 'Mystery', 'Romance', 'Historical fiction', 'Classics', 'Non-fiction', 'Biography', 'Memoir', 'Self-help', 'Poetry', 'Business', 'Science', 'Young adult'];
-  const hasMore = !!(b && (b.genre || b.start || b.end || b.current || b.total || b.rating || b.review || b.quote || b.hasCover || b.hasPdf));
   const html = `<form class="book-form" data-form="book" data-id="${b ? b.id : ''}" novalidate>
     <header class="m-head"><div class="m-title"><h2>${b ? 'Edit book' : 'Add a book'}</h2><p>${b ? 'Update the details of this book.' : 'Only title and author are required.'}</p></div><button type="button" class="ibtn modal-x" data-act="close" aria-label="Close">${icon('close', 16)}</button></header>
     <div class="m-body form-body">
       <label class="fld"><span>Title <em class="req">*</em></span><input name="title" type="text" maxlength="160" required value="${esc(v.title)}" autocomplete="off" data-autofocus aria-describedby="err-title"><small class="err" id="err-title" hidden>Please add a title.</small></label>
       <label class="fld"><span>Author <em class="req">*</em></span><input name="author" type="text" maxlength="120" required value="${esc(v.author)}" autocomplete="off" aria-describedby="err-author"><small class="err" id="err-author" hidden>Please add an author.</small></label>
-      <button type="button" class="more-toggle" data-act="more" aria-expanded="${hasMore}" aria-controls="moreBox">More details ${icon('chevd', 14)}</button>
-      <div class="more-box" id="moreBox" ${hasMore ? '' : 'hidden'}>
+      <div class="fld"><span id="lbl-shelf">Shelf</span><div class="shelf-seg" role="radiogroup" aria-labelledby="lbl-shelf">${SHELVES.map(sh => `<label class="shelf-opt"><input type="radio" name="shelf" value="${sh.id}" ${v.shelf === sh.id ? 'checked' : ''}><span>${sh.label}</span></label>`).join('')}</div></div>
+      <div class="fld"><span>Book PDF <i>(optional)</i></span><div class="pdf-pick" id="pdfBox"><label class="btn light xs file-btn">${icon('upload', 13)}<span id="pdfPrev">${b && b.hasPdf ? 'PDF attached · replace' : 'Upload PDF'}</span><input type="file" name="pdf" accept="application/pdf,.pdf" hidden></label><button type="button" class="link xsl" data-act="rm-pdf" ${b && b.hasPdf ? '' : 'hidden'}>Remove</button></div></div>
+      <button type="button" class="more-toggle" data-act="more" aria-expanded="false" aria-controls="moreBox">More options ${icon('chevd', 14)}</button>
+      <div class="more-box" id="moreBox" hidden>
+        <div class="fld"><span>Rating</span>${starPicker(v.rating || 0)}</div>
+        <label class="fld"><span>Review</span><textarea name="review" rows="3" maxlength="2000" placeholder="What did you think?">${esc(v.review)}</textarea></label>
+        <label class="fld"><span>Favourite quote</span><textarea name="quote" rows="2" maxlength="600" placeholder="A line worth keeping">${esc(v.quote)}</textarea></label>
         <div class="two">
           <label class="fld"><span>Genre</span><input name="genre" type="text" list="genres" maxlength="60" value="${esc(v.genre)}"><datalist id="genres">${genres.map(g => `<option value="${g}">`).join('')}</datalist></label>
-          <label class="fld"><span>Shelf</span><select name="shelf">${SHELVES.map(s => `<option value="${s.id}" ${v.shelf === s.id ? 'selected' : ''}>${s.label}</option>`).join('')}</select></label>
+          <div class="fld"><span>Cover image <i>(optional)</i></span><div class="file-box compact" id="coverBox"><div class="file-prev" id="coverPrev">${b && b.hasCover ? coverHTML(b) : '<span class="muted xs">None</span>'}</div><div class="file-btns"><label class="btn light xs file-btn">Choose image<input type="file" name="cover" accept="image/*" hidden></label><button type="button" class="link xsl" data-act="rm-cover" ${b && b.hasCover ? '' : 'hidden'}>Remove</button></div></div></div>
         </div>
         <div class="two">
           <label class="fld"><span>Start date</span><input name="start" type="date" value="${esc(v.start)}"></label>
@@ -461,16 +461,9 @@ function openForm(id) {
           <label class="fld"><span>Current page</span><input name="current" type="number" min="0" inputmode="numeric" value="${esc(v.current)}"></label>
           <label class="fld"><span>Total pages</span><input name="total" type="number" min="0" inputmode="numeric" value="${esc(v.total)}"></label>
         </div>
-        <div class="fld"><span>Rating</span>${starPicker(v.rating || 0)}</div>
-        <label class="fld"><span>Review</span><textarea name="review" rows="3" maxlength="2000" placeholder="What did you think?">${esc(v.review)}</textarea></label>
-        <label class="fld"><span>Favourite quote</span><textarea name="quote" rows="2" maxlength="600" placeholder="A line worth keeping">${esc(v.quote)}</textarea></label>
-        <div class="two files">
-          <div class="fld"><span>Cover image <i>(optional)</i></span><div class="file-box" id="coverBox"><div class="file-prev" id="coverPrev">${b && b.hasCover ? coverHTML(b) : '<span class="muted xs">None</span>'}</div><div class="file-btns"><label class="btn light xs file-btn">Choose image<input type="file" name="cover" accept="image/*" hidden></label><button type="button" class="link xsl" data-act="rm-cover" ${b && b.hasCover ? '' : 'hidden'}>Remove</button></div></div></div>
-          <div class="fld"><span>Book PDF <i>(optional)</i></span><div class="file-box" id="pdfBox"><div class="file-prev pdf" id="pdfPrev">${b && b.hasPdf ? icon('file', 22) + '<span class="xs">PDF attached</span>' : '<span class="muted xs">None</span>'}</div><div class="file-btns"><label class="btn light xs file-btn">Choose PDF<input type="file" name="pdf" accept="application/pdf,.pdf" hidden></label><button type="button" class="link xsl" data-act="rm-pdf" ${b && b.hasPdf ? '' : 'hidden'}>Remove</button></div></div></div>
-        </div>
       </div>
     </div>
-    <footer class="m-foot form-foot"><button type="button" class="btn white" data-act="close">Cancel</button><button type="submit" class="btn dark">${b ? 'Save changes' : 'Save book'}</button></footer>
+    <footer class="m-foot form-foot">${b ? `<button type="button" class="link red form-del" data-act="delete" data-id="${b.id}">${icon('trash', 13)}Delete book</button>` : ''}<span class="form-foot-r"><button type="button" class="btn white" data-act="close">Cancel</button><button type="submit" class="btn dark">${b ? 'Save changes' : 'Save book'}</button></span></footer>
   </form>`;
   openLayer('form-modal', b ? 'Edit book' : 'Add a book', html);
 }
@@ -523,6 +516,7 @@ function deleteBook(id) {
   const i = books.findIndex(b => b.id === id); if (i < 0) return;
   const [b] = books.splice(i, 1); saveBooks();
   if (bookLayer && bookLayer.bookId === id) closeLayer(bookLayer);
+  const fl = topLayer(); if (fl && fl.cls === 'form-modal') closeLayer(fl);
   render(false); refreshLibrary();
   const rec = { b, i, undone: false };
   const finalize = () => { if (rec.undone) return; idbDel('cover:' + b.id); idbDel('pdf:' + b.id); if (coverUrls.has(b.id)) { URL.revokeObjectURL(coverUrls.get(b.id)); coverUrls.delete(b.id); } };
@@ -538,7 +532,7 @@ const ACT = {
   more(el) { const box = $('#moreBox'); const open = box.hidden; box.hidden = !open; el.setAttribute('aria-expanded', open); if (open) box.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' }); },
   star(el) { const n = num(el.dataset.n); const wrap = el.closest('.star-pick'); const nv = (n && wrap.dataset.val == n) ? 0 : n; wrap.dataset.val = nv; $$('button[data-n]', wrap).forEach(b => { const k = num(b.dataset.n); if (!k) { b.hidden = !nv; return; } b.classList.toggle('on', k <= nv); b.setAttribute('aria-checked', k === nv); }); },
   'rm-cover'(el) { formFiles.cover = undefined; formFiles.removeCover = true; $('#coverPrev').innerHTML = '<span class="muted xs">None</span>'; el.hidden = true; },
-  'rm-pdf'(el) { formFiles.pdf = undefined; formFiles.removePdf = true; $('#pdfPrev').innerHTML = '<span class="muted xs">None</span>'; el.hidden = true; },
+  'rm-pdf'(el) { formFiles.pdf = undefined; formFiles.removePdf = true; $('#pdfPrev').textContent = 'Upload PDF'; el.hidden = true; const inp = $('.book-form input[name=pdf]'); if (inp) inp.value = ''; },
   'move-menu'(el) { const m = el.nextElementSibling; const open = m.hidden; $$('.menu').forEach(x => x.hidden = true); m.hidden = !open; el.setAttribute('aria-expanded', open); if (open) { const f = $('button', m); f && f.focus(); } },
   move(el) { const b = getBook(el.dataset.id); if (!b) return; moveTo(b, el.dataset.shelf); commit(b.id); refreshLibrary(); toast(`Moved to ${shelfLabel(b.shelf)}.`); },
   finish(el) { const b = getBook(el.dataset.id); if (!b) return; if (b.shelf !== 'favourites') b.shelf = 'read'; if (!b.end) b.end = today(); if (b.total) b.current = b.total; touch(b); commit(b.id); refreshLibrary(); toast('Marked as finished. Nice work!'); },
@@ -593,7 +587,7 @@ document.addEventListener('change', async e => {
   }
   if (t.matches('.book-form input[type=file][name=pdf]') && t.files[0]) {
     const f = t.files[0]; formFiles.pdf = f; formFiles.removePdf = false;
-    $('#pdfPrev').innerHTML = `${icon('file', 22)}<span class="xs">${esc(f.name.length > 22 ? f.name.slice(0, 20) + '…' : f.name)}</span>`; $('[data-act=rm-pdf]').hidden = false;
+    $('#pdfPrev').textContent = f.name.length > 26 ? f.name.slice(0, 24) + '…' : f.name; $('[data-act=rm-pdf]').hidden = false;
   }
   if (t.id === 'importFile' && t.files[0]) importData(t.files[0]);
 });

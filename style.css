@@ -947,3 +947,51 @@ html[data-theme="dark"] .req{color:var(--accent-text)}
 
 /* mobile: only the top-bar toggle is shown, so there is a single theme control */
 @media (max-width:900px){ .side-theme{display:none} }
+
+/* ==========================================================================
+   Simplified Add book form and book pop-up
+   ========================================================================== */
+/* shelf pills in the form */
+.shelf-seg{display:flex;flex-wrap:wrap;gap:6px}
+.shelf-opt{position:relative;display:inline-flex}
+.shelf-opt input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.shelf-opt span{display:inline-flex;align-items:center;height:30px;padding:0 13px;border-radius:99px;font-size:12px;font-weight:500;color:var(--ink2);box-shadow:0 0 0 1px var(--line);background:transparent;transition:background .2s,color .2s,box-shadow .2s;cursor:pointer}
+.shelf-opt:hover span{background:rgba(40,30,10,.05)}
+.shelf-opt input:checked+span{background:var(--dark);color:#fff;box-shadow:none}
+.shelf-opt input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+.pdf-pick{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pdf-pick .file-btn{max-width:100%}
+.pdf-pick .file-btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:240px}
+.file-box.compact{padding:8px}
+.file-box.compact .file-prev{width:38px;height:52px}
+.form-foot{justify-content:flex-end}
+.form-foot .form-del{margin-right:auto;display:inline-flex;align-items:center;gap:5px}
+.form-foot-r{display:flex;gap:10px}
+
+/* book pop-up */
+.shelf-pill{cursor:pointer;border:0;display:inline-flex;align-items:center;gap:4px;font-family:inherit;transition:filter .2s}
+.shelf-pill:hover{filter:brightness(.96)}
+.shelf-pill .svg{opacity:.75;transition:transform .2s}
+.shelf-pill[aria-expanded=true] .svg{transform:rotate(180deg)}
+.menu.menu-down{bottom:auto;top:calc(100% + 6px)}
+.bk-prog{display:flex;align-items:center;gap:10px;margin-top:16px}
+.bk-prog .prog{flex:1;min-width:0}
+.bk-prog .prog .bar{flex:1;width:auto}
+.pg-btns{display:flex;gap:2px;flex:none}
+.pg-btn{box-shadow:0 0 0 1px var(--line)}
+.pg-btn[disabled]{opacity:.35;pointer-events:none}
+.book-foot{justify-content:flex-end}
+.book-modal .bk-info>.chips{margin-bottom:10px}
+
+html[data-theme="dark"] .shelf-opt:hover span{background:rgba(255,240,220,.06)}
+html[data-theme="dark"] .shelf-opt span{box-shadow:0 0 0 1px #3d3832}
+html[data-theme="dark"] .shelf-opt input:checked+span{background:var(--dark);color:var(--on-dark)}
+@media (prefers-color-scheme:dark){
+  html:not([data-theme="light"]) .shelf-opt:hover span{background:rgba(255,240,220,.06)}
+  html:not([data-theme="light"]) .shelf-opt span{box-shadow:0 0 0 1px #3d3832}
+  html:not([data-theme="light"]) .shelf-opt input:checked+span{background:var(--dark);color:var(--on-dark)}
+}
+@media (max-width:480px){
+  .shelf-opt span{padding:0 11px;font-size:11.5px}
+  .form-foot .form-del{font-size:12px}
+}
