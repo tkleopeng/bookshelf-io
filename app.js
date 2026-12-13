@@ -37,7 +37,10 @@ const ICONS = {
   check: '<path d="m5 12.500 4.500 4.500L19 7.500"/>',
   upload: '<path d="M12 16V5M7.500 9.500 12 5l4.500 4.500M5 19h14"/>',
   book: '<path d="M4 6c3-1 5.500-.6 8 1.200C14.500 5.400 17 5 20 6v12c-3-1-5.500-.6-8 1.200C9.500 17.400 7 17 4 18z"/><path d="M12 7.200v12"/>',
-  file: '<path d="M7 3.500h6.500L18 8v12.500H7z"/><path d="M13.500 3.500V8H18"/>'
+  file: '<path d="M7 3.500h6.500L18 8v12.500H7z"/><path d="M13.500 3.500V8H18"/>',
+  moon: '<path d="M20 14.500A8 8 0 0 1 9.500 4a8 8 0 1 0 10.500 10.500z"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M18.700 5.300l-1.400 1.400M6.700 17.300l-1.400 1.400"/>',
+  auto: '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none"/>'
 };
 const icon = (n, size = 18, extra = '') => `<svg class="svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${ICONS[n] || ''}</svg>`;
 
@@ -51,7 +54,7 @@ const shelfLabel = id => (SHELVES.find(s => s.id === id) || {}).label || '';
 const ACCENTS = { rose: '#c64e60', terracotta: '#c2693f', forest: '#4f7a5a', indigo: '#4c5fb0', plum: '#8a4a8f', ocean: '#2f7d8c' };
 
 /* ---------- storage ---------- */
-const K = { books: 'bookshelf2d.books.v1', prefs: 'bookshelf2d.prefs.v1', plan: 'bookshelf2d.plan.v1' };
+const K = { books: 'bookshelf2d.books.v1', prefs: 'bookshelf2d.prefs.v1', plan: 'bookshelf2d.plan.v1', theme: 'bookshelf2d.theme.v1', tone: 'bookshelf2d.readerTone.v1' };
 const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch { return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { toast('Could not save — browser storage is full.'); } };
 
@@ -160,10 +163,41 @@ function closeAllLayers() { while (layers.length) closeLayer(); }
 const state = { route: 'home', filter: 'all', q: '', weekStart: startOfWeek(new Date()) };
 function startOfWeek(d) { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - x.getDay()); return x; }
 
+/* ---------- appearance (auto / light / dark) ---------- */
+const THEMES = ['auto', 'light', 'dark'];
+const darkMQ = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : { matches: false, addEventListener() {} };
+function themePref() {
+  try { let v = localStorage.getItem(K.theme); if (v && v[0] === '"') { try { v = JSON.parse(v); } catch { } } return THEMES.includes(v) ? v : 'auto'; } catch { return 'auto'; }
+}
+const resolvedTheme = () => { const p = themePref(); return p === 'auto' ? (darkMQ.matches ? 'dark' : 'light') : p; };
+const isDark = () => resolvedTheme() === 'dark';
+function applyTheme() {
+  const p = themePref(); const root = document.documentElement;
+  if (p === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', p);
+  root.setAttribute('data-theme-pref', p);
+  const dark = resolvedTheme() === 'dark';
+  root.style.backgroundColor = dark ? '#161513' : '#eeeae0';
+  const tm = $('meta[name=theme-color]'); if (tm) tm.setAttribute('content', dark ? '#161513' : '#eeeae0');
+  $$('.theme-btn').forEach(b => { const lbl = dark ? 'Switch to light mode' : 'Switch to dark mode'; b.setAttribute('aria-label', lbl); b.title = lbl; b.setAttribute('aria-pressed', dark); });
+  layers.forEach(l => { if (l.reader && l.reader.syncTone) l.reader.syncTone(); });
+}
+function setThemePref(p) {
+  if (!THEMES.includes(p)) p = 'auto';
+  try { localStorage.setItem(K.theme, p); } catch { }
+  applyTheme();
+}
+try { darkMQ.addEventListener('change', () => { if (themePref() === 'auto') applyTheme(); }); } catch { }
+window.addEventListener('storage', e => { if (e.key === K.theme || e.key === null) applyTheme(); });
+
+/* ---------- PDF reader paper tone (normal / warm / night) ---------- */
+const TONES = ['normal', 'warm', 'night'];
+function savedTone() { try { const v = localStorage.getItem(K.tone); return TONES.includes(v) ? v : null; } catch { return null; } }
+const effectiveTone = () => savedTone() || (isDark() ? 'night' : 'normal');
+
 function setAccent() {
   const hex = ACCENTS[prefs.accent] || ACCENTS.rose;
   document.documentElement.style.setProperty('--accent', hex);
-  const tm = $('meta[name=theme-color]'); if (tm) tm.setAttribute('content', '#eeeae0');
+  applyTheme();
 }
 function paintChrome() {
   $$('[data-icon]').forEach(el => { if (!el.dataset.done) { el.innerHTML = icon(el.dataset.icon, el.closest('.fab,.side-add') ? 20 : 18); el.dataset.done = 1; } });
@@ -525,6 +559,7 @@ const ACT = {
   plan(el) { const s = el.dataset.date; const i = plan.indexOf(s); if (i >= 0) plan.splice(i, 1); else plan.push(s); savePlan(); const sec = el.closest('.sched'); const tmp = document.createElement('div'); tmp.innerHTML = scheduleSection(); sec.replaceWith(tmp.firstElementChild); const again = $(`.day[data-date="${s}"]`); again && again.focus({ preventScroll: true }); },
   'week-prev'() { state.weekStart = new Date(state.weekStart.getFullYear(), state.weekStart.getMonth(), state.weekStart.getDate() - 7); swapSched('week-prev'); },
   'week-next'() { state.weekStart = new Date(state.weekStart.getFullYear(), state.weekStart.getMonth(), state.weekStart.getDate() + 7); swapSched('week-next'); },
+  'theme-toggle'() { setThemePref(isDark() ? 'light' : 'dark'); },
   accent(el) { prefs.accent = el.dataset.k; savePrefs(); setAccent(); $$('.swatch').forEach(s => { const on = s.dataset.k === prefs.accent; s.classList.toggle('on', on); s.setAttribute('aria-checked', on); }); },
   export() { exportData(); },
   import() { $('#importFile').click(); },
@@ -598,13 +633,18 @@ function loadPdfjs() {
 async function openReader(id, startPage) {
   const b = getBook(id); if (!b || !b.hasPdf) return;
   const layer = openLayer('reader-modal', `Reading ${b.title}`, `<header class="m-head"><div class="m-title"><h2>${esc(b.title)}</h2><p>${esc(b.author)}</p></div>
+    <div class="seg tone-seg" role="radiogroup" aria-label="Page tone" title="Page tone">${TONES.map(t => `<button type="button" role="radio" aria-checked="false" data-tone-pick="${t}" aria-label="${t === 'normal' ? 'Normal' : t === 'warm' ? 'Warm' : 'Night'} page tone"><i class="dot ${t}" aria-hidden="true"></i>${t[0].toUpperCase() + t.slice(1)}</button>`).join('')}</div>
     <button type="button" class="ibtn bm" data-act="rd-bm" aria-label="Bookmark this page" title="Bookmark this page">${icon('bookmark', 16)}</button>
     <button type="button" class="ibtn modal-x" data-act="close" aria-label="Close reader">${icon('close', 16)}</button></header>
     <div class="reader-body" id="rdBody" tabindex="0" aria-label="Book page"><div class="rd-load" id="rdLoad">Opening your book…</div><canvas id="rdCanvas" class="rd-canvas" hidden></canvas></div>
     <footer class="m-foot"><div class="prog" id="rdProg" role="progressbar" aria-label="Reading progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="bar"><i style="width:0%"></i></div><span class="prog-t" id="rdTxt"><b>–</b> / – pages</span></div>
     <div class="foot-btns"><button type="button" class="btn white xs" id="rdPrev">${icon('left', 12)}Prev page</button><button type="button" class="btn dark xs" id="rdNext">Next page${icon('right', 12)}</button></div></footer>`);
   const body = $('#rdBody', layer.el); const canvas = $('#rdCanvas', layer.el);
-  const r = layer.reader = { page: 1, total: 0, doc: null, task: null, go() { }, to() { } };
+  const toneBtns = $$('[data-tone-pick]', layer.el);
+  const paintTone = () => { const t = effectiveTone(); body.dataset.tone = t; toneBtns.forEach(b => b.setAttribute('aria-checked', b.dataset.tonePick === t)); };
+  toneBtns.forEach(b => b.addEventListener('click', () => { try { localStorage.setItem(K.tone, b.dataset.tonePick); } catch { } paintTone(); }));
+  paintTone();
+  const r = layer.reader = { page: 1, total: 0, doc: null, task: null, go() { }, to() { }, syncTone: paintTone };
   try {
     const [pdfjs, blob] = await Promise.all([loadPdfjs(), idbGet('pdf:' + id)]);
     if (!blob) throw new Error('missing file');
@@ -694,13 +734,13 @@ function confirmErase() {
 }
 async function eraseAll() {
   closeAllLayers(); books = []; plan = []; prefs = { name: '', goal: 12, accent: 'rose' };
-  Object.values(K).forEach(k => localStorage.removeItem(k)); await idbClear();
+  Object.values(K).forEach(k => localStorage.removeItem(k)); await idbClear(); applyTheme();
   coverUrls.forEach(u => URL.revokeObjectURL(u)); coverUrls.clear(); setAccent(); paintChrome(); render(false); toast('All data erased.');
 }
 
 /* ---------- boot ---------- */
 (async function boot() {
-  setAccent();
+  setAccent(); applyTheme();
   const withCover = books.filter(b => b.hasCover);
   await Promise.all(withCover.map(b => loadCover(b.id).catch(() => { })));
   route();

@@ -10,6 +10,7 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' blob: data:; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23c64e60'/%3E%3Cpath d='M9 9.5c2.6-.8 5.2-.4 7 1.2 1.8-1.6 4.4-2 7-1.2v13c-2.6-.8-5.2-.4-7 1.2-1.8-1.6-4.4-2-7-1.2z' fill='none' stroke='white' stroke-width='1.8' stroke-linejoin='round'/%3E%3Cpath d='M16 10.7v13' stroke='white' stroke-width='1.8'/%3E%3C/svg%3E">
+<script src="theme-init.js"></script>
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="route-home">
@@ -25,6 +26,7 @@
       <a href="#/bookmarks" data-route="bookmarks" aria-label="Bookmarks"><span class="ico" data-icon="bookmark"></span><span class="lbl">Bookmarks</span></a>
       <a href="#/preferences" data-route="preferences" aria-label="Preferences"><span class="ico" data-icon="settings"></span><span class="lbl">Preferences</span></a>
     </nav>
+    <button class="theme-btn side-theme" id="sideTheme" type="button" data-act="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode"><span class="i-moon"><svg class="svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.500A8 8 0 0 1 9.500 4a8 8 0 1 0 10.500 10.500z"/></svg></span><span class="i-sun"><svg class="svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M18.700 5.300l-1.400 1.400M6.700 17.300l-1.400 1.400"/></svg></span></button>
     <button class="side-add" id="sideAdd" type="button" aria-label="Add a book" title="Add a book"><span class="ico" data-icon="plus"></span></button>
   </aside>
 
@@ -37,6 +39,7 @@
         </label>
       </div>
       <div class="topbar-r">
+        <button class="theme-btn top-theme" id="topTheme" type="button" data-act="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode"><span class="i-moon"><svg class="svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.500A8 8 0 0 1 9.500 4a8 8 0 1 0 10.500 10.500z"/></svg></span><span class="i-sun"><svg class="svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M18.700 5.300l-1.400 1.400M6.700 17.300l-1.400 1.400"/></svg></span></button>
         <button class="btn dark sm add-top" id="topAdd" type="button"><span class="ico" data-icon="plus"></span>Add book</button>
         <a class="user" href="#/preferences" aria-label="Preferences, signed in as you"><span class="avatar" id="avatar">B</span><span class="uname" id="uname">Reader</span></a>
       </div>
