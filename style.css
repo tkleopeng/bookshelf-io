@@ -944,3 +944,6 @@ html[data-theme="dark"] .req{color:var(--accent-text)}
 @media (max-width:900px) and (prefers-color-scheme:dark){
   html:not([data-theme="light"]) .nav a.on{color:var(--accent-text)}
 }
+
+/* mobile: only the top-bar toggle is shown, so there is a single theme control */
+@media (max-width:900px){ .side-theme{display:none} }
